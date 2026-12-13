@@ -49,6 +49,27 @@ class MainActivity : Activity() {
     private lateinit var btnDeleteSelected: Button
     private lateinit var listContainer: LinearLayout
 
+
+    private var isLightTheme = false
+    private fun cPage() = if (isLightTheme) "#F8FAFC" else "#0B1320"
+    private fun cCard() = if (isLightTheme) "#FFFFFF" else "#131E30"
+    private fun cSub() = if (isLightTheme) "#F1F5F9" else "#0F172A"
+    private fun cStroke() = if (isLightTheme) "#CBD5E1" else "#24324A"
+    private fun cRowStroke() = if (isLightTheme) "#CBD5E1" else "#1E293B"
+    private fun cText() = if (isLightTheme) "#0F172A" else "#F8FAFC"
+    private fun cSubText() = if (isLightTheme) "#475569" else "#94A3B8"
+    private fun cBody() = if (isLightTheme) "#334155" else "#CBD5E1"
+    private fun cBlueTxt() = if (isLightTheme) "#2563EB" else "#93C5FD"
+    private fun cAccent() = if (isLightTheme) "#0284C7" else "#38BDF8"
+    private fun cGreen() = if (isLightTheme) "#059669" else "#34D399"
+    private fun cRedSoft() = if (isLightTheme) "#FEE2E2" else "#450A0A"
+    private fun cRedTxt() = if (isLightTheme) "#DC2626" else "#FCA5A5"
+
+    private fun toggleTheme() {
+        getSharedPreferences("theme_prefs", android.content.Context.MODE_PRIVATE).edit().putBoolean("is_light", !isLightTheme).apply()
+        recreate()
+    }
+
     private var scanResult: ScanResult? = null
     // 0=Large, 1=Folders, 2=Junk, 3=Dup, 4=WA Sent, 5=Empty
     private var activeTab = 0
@@ -58,6 +79,8 @@ class MainActivity : Activity() {
     private var isScanning = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        isLightTheme = getSharedPreferences("theme_prefs", android.content.Context.MODE_PRIVATE).getBoolean("is_light", false)
+        setTheme(if (isLightTheme) android.R.style.Theme_DeviceDefault_Light_NoActionBar else android.R.style.Theme_DeviceDefault_NoActionBar)
         super.onCreate(savedInstanceState)
         buildUi()
         refreshSystemStats()
@@ -167,8 +190,8 @@ class MainActivity : Activity() {
     private fun refreshTabStyles() {
         tabButtons.forEachIndexed { idx, b ->
             val act = idx == activeTab
-            b.background = roundBg(if (act) "#2563EB" else "#0F172A", 10, if (act) "#60A5FA" else "#24324A")
-            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else "#94A3B8"))
+            b.background = roundBg(if (act) "#2563EB" else cSub(), 10, if (act) "#60A5FA" else cStroke())
+            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else cSubText()))
         }
         filterPanel.visibility = if (activeTab == 0) View.VISIBLE else View.GONE
     }
@@ -177,13 +200,13 @@ class MainActivity : Activity() {
         val sizes = listOf(10, 20, 50, 100)
         sizeFilterButtons.forEachIndexed { idx, b ->
             val act = sizes[idx] == minSizeMb
-            b.background = roundBg(if (act) "#0284C7" else "#0F172A", 8, if (act) "#38BDF8" else "#24324A")
-            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else "#94A3B8"))
+            b.background = roundBg(if (act) "#0284C7" else cSub(), 8, if (act) "#38BDF8" else cStroke())
+            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else cSubText()))
         }
         typeFilterButtons.forEachIndexed { idx, b ->
             val act = idx == activeType
-            b.background = roundBg(if (act) "#059669" else "#0F172A", 8, if (act) "#34D399" else "#24324A")
-            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else "#94A3B8"))
+            b.background = roundBg(if (act) "#059669" else cSub(), 8, if (act) "#34D399" else cStroke())
+            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else cSubText()))
         }
     }
 
@@ -226,7 +249,7 @@ class MainActivity : Activity() {
                 tvTabSummary.text = "${minSizeMb} MB+ ফাইল: ${filtered.size}টি (${StorageScanner.formatSize(total)}) • ট্যাপ করলে প্লে/দেখাবে"
                 btnCleanTab.visibility = View.GONE
                 if (filtered.isEmpty()) {
-                    listContainer.addView(makeText("এই ফিল্টারে কোনো বড় ফাইল নেই।", 12.5f, "#34D399"))
+                    listContainer.addView(makeText("এই ফিল্টারে কোনো বড় ফাইল নেই।", 12.5f, cGreen()))
                 } else {
                     for (f in filtered.take(100)) {
                         listContainer.addView(selectableFileRow(f, StorageScanner.formatSize(f.length())) {
@@ -250,14 +273,14 @@ class MainActivity : Activity() {
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        background = roundBg("#0F172A", 12, "#1E293B")
+                        background = roundBg(cCard(), 12, cRowStroke())
                         setPadding(dp(12), dp(10), dp(12), dp(10))
                     }
                     val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                    left.addView(makeText("📁 ${fu.name}", 13.5f, "#F8FAFC", bold = true))
-                    left.addView(makeText("${fu.fileCount}টি ফাইল", 11f, "#94A3B8"))
+                    left.addView(makeText("📁 ${fu.name}", 13.5f, cText(), bold = true))
+                    left.addView(makeText("${fu.fileCount}টি ফাইল", 11f, cSubText()))
                     row.addView(left, LinearLayout.LayoutParams(0, -2, 1f))
-                    row.addView(makeText(StorageScanner.formatSize(fu.totalBytes), 13f, "#38BDF8", bold = true))
+                    row.addView(makeText(StorageScanner.formatSize(fu.totalBytes), 13f, cAccent(), bold = true))
                     listContainer.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
                 }
             }
@@ -279,7 +302,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (list.isEmpty()) {
-                    listContainer.addView(makeText("কোনো জাঙ্ক বা পুরনো APK পাওয়া যায়নি।", 12.5f, "#34D399"))
+                    listContainer.addView(makeText("কোনো জাঙ্ক বা পুরনো APK পাওয়া যায়নি।", 12.5f, cGreen()))
                 } else {
                     for (f in list.take(80)) {
                         listContainer.addView(selectableFileRow(f, StorageScanner.formatSize(f.length())) {
@@ -317,10 +340,10 @@ class MainActivity : Activity() {
                     }
                 }
                 if (groups.isEmpty()) {
-                    listContainer.addView(makeText("কোনো ডুপ্লিকেট ফাইল পাওয়া যায়নি।", 12.5f, "#34D399"))
+                    listContainer.addView(makeText("কোনো ডুপ্লিকেট ফাইল পাওয়া যায়নি।", 12.5f, cGreen()))
                 } else {
                     for (grp in groups.take(40)) {
-                        val header = makeText("মূল: ${grp[0].name} (${StorageScanner.formatSize(grp[0].length())}) • ${grp.size}টি কপি", 12f, "#38BDF8", bold = true)
+                        val header = makeText("মূল: ${grp[0].name} (${StorageScanner.formatSize(grp[0].length())}) • ${grp.size}টি কপি", 12f, cAccent(), bold = true)
                         header.setOnClickListener { openFilePreview(grp[0]) }
                         listContainer.addView(header.apply { setPadding(0, dp(6), 0, dp(4)) })
                         for (i in 1 until grp.size) {
@@ -352,7 +375,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (list.isEmpty()) {
-                    listContainer.addView(makeText("WhatsApp Sent ফোল্ডারে কোনো ফাইল নেই।", 12.5f, "#34D399"))
+                    listContainer.addView(makeText("WhatsApp Sent ফোল্ডারে কোনো ফাইল নেই।", 12.5f, cGreen()))
                 } else {
                     for (f in list.take(80)) {
                         listContainer.addView(selectableFileRow(f, StorageScanner.formatSize(f.length())) {
@@ -386,7 +409,7 @@ class MainActivity : Activity() {
                     }
                 }
                 if (list.isEmpty()) {
-                    listContainer.addView(makeText("কোনো খালি ফোল্ডার নেই।", 12.5f, "#34D399"))
+                    listContainer.addView(makeText("কোনো খালি ফোল্ডার নেই।", 12.5f, cGreen()))
                 } else {
                     for (f in list.take(80)) {
                         listContainer.addView(simpleFolderRow(f) {
@@ -419,7 +442,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundBg("#0F172A", 12, "#1E293B")
+            background = roundBg(cCard(), 12, cRowStroke())
             setPadding(dp(6), dp(8), dp(8), dp(8))
         }
 
@@ -435,15 +458,15 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setOnClickListener { openFilePreview(file) }
         }
-        center.addView(makeText(file.name, 13f, "#F8FAFC", bold = true).apply { maxLines = 1 })
-        center.addView(makeText("$sizeLabel  •  ${shortPath(file)}", 11f, "#94A3B8").apply { maxLines = 1 })
+        center.addView(makeText(file.name, 13f, cText(), bold = true).apply { maxLines = 1 })
+        center.addView(makeText("$sizeLabel  •  ${shortPath(file)}", 11f, cSubText()).apply { maxLines = 1 })
 
         val delBtn = Button(this).apply {
             text = "মুছুন"
             textSize = 11.5f
             isAllCaps = false
-            setTextColor(Color.parseColor("#FCA5A5"))
-            background = roundBg("#450A0A", 8)
+            setTextColor(Color.parseColor(cRedTxt()))
+            background = roundBg(cRedSoft(), 8)
             minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
             setPadding(dp(10), dp(6), dp(10), dp(6))
             setOnClickListener { onDelete() }
@@ -460,19 +483,19 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundBg("#0F172A", 12, "#1E293B")
+            background = roundBg(cCard(), 12, cRowStroke())
             setPadding(dp(12), dp(10), dp(10), dp(10))
         }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(makeText(folder.name, 13f, "#F8FAFC", bold = true).apply { maxLines = 1 })
-        left.addView(makeText(shortPath(folder), 11f, "#94A3B8").apply { maxLines = 1 })
+        left.addView(makeText(folder.name, 13f, cText(), bold = true).apply { maxLines = 1 })
+        left.addView(makeText(shortPath(folder), 11f, cSubText()).apply { maxLines = 1 })
 
         val delBtn = Button(this).apply {
             text = "মুছুন"
             textSize = 11.5f
             isAllCaps = false
-            setTextColor(Color.parseColor("#FCA5A5"))
-            background = roundBg("#450A0A", 8)
+            setTextColor(Color.parseColor(cRedTxt()))
+            background = roundBg(cRedSoft(), 8)
             minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
             setPadding(dp(10), dp(6), dp(10), dp(6))
             setOnClickListener { onDelete() }
@@ -486,24 +509,40 @@ class MainActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B1320"))
+            setBackgroundColor(Color.parseColor(cPage()))
             setPadding(dp(16), dp(24), dp(16), dp(12))
         }
 
-        root.addView(makeText("🛡 Phone Master", 22f, "#F8FAFC", bold = true))
-        root.addView(makeText("হালকা ও অ্যাড-ফ্রি স্টোরেজ ক্লিনার", 12f, "#94A3B8").apply {
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        topRow.addView(makeText("🛡 Phone Master", 22f, cText(), bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+        val btnTheme = Button(this).apply {
+            text = if (isLightTheme) "🌙" else "☀️"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(Color.parseColor(cText()))
+            background = roundBg(cCard(), 10, cStroke())
+            minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setOnClickListener { toggleTheme() }
+        }
+        topRow.addView(btnTheme)
+        root.addView(topRow)
+        root.addView(makeText("হালকা ও অ্যাড-ফ্রি স্টোরেজ ক্লিনার", 12f, cSubText()).apply {
             setPadding(0, dp(2), 0, dp(10))
         })
 
         // Storage & RAM Dashboard Card
         val dashCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundBg("#131E30", 18, "#24324A")
+            background = roundBg(cCard(), 18, cStroke())
             setPadding(dp(14), dp(12), dp(14), dp(12))
         }
-        tvStorageInfo = makeText("স্টোরেজ হিসাব হচ্ছে...", 12.5f, "#F8FAFC", bold = true)
+        tvStorageInfo = makeText("স্টোরেজ হিসাব হচ্ছে...", 12.5f, cText(), bold = true)
         storageProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        tvRamInfo = makeText("RAM হিসাব হচ্ছে...", 12f, "#93C5FD", bold = true)
+        tvRamInfo = makeText("RAM হিসাব হচ্ছে...", 12f, cBlueTxt(), bold = true)
         ramProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         dashCard.addView(tvStorageInfo)
         dashCard.addView(storageProgress, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(8) })
@@ -575,7 +614,7 @@ class MainActivity : Activity() {
         filterPanel.addView(typeRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         root.addView(filterPanel)
 
-        tvTabSummary = makeText("স্ক্যান করে আপনার স্টোরেজ দেখুন।", 12f, "#CBD5E1", bold = true).apply {
+        tvTabSummary = makeText("স্ক্যান করে আপনার স্টোরেজ দেখুন।", 12f, cBody(), bold = true).apply {
             setPadding(0, 0, 0, dp(6))
         }
         root.addView(tvTabSummary)
