@@ -17,17 +17,28 @@ data class SystemStats(
     val availRam: Long
 )
 
+data class FolderUsage(
+    val name: String,
+    val path: String,
+    val totalBytes: Long,
+    val fileCount: Int
+)
+
 data class ScanResult(
     val emptyFolders: MutableList<File>,
     val junkFiles: MutableList<File>,
     val waSentFiles: MutableList<File>,
     val largeFiles: MutableList<File>,
-    val duplicateGroups: MutableList<List<File>>
+    val duplicateGroups: MutableList<List<File>>,
+    val folderUsages: List<FolderUsage>
 )
 
 object StorageScanner {
 
     private val JUNK_EXTS = setOf("tmp", "temp", "log", "exo", "bak", "chk")
+    val VIDEO_EXTS = setOf("mp4", "mkv", "avi", "mov", "3gp", "webm", "flv")
+    val IMAGE_EXTS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic")
+    val DOC_EXTS = setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "zip", "rar", "apk")
 
     fun getSystemStats(ctx: Context): SystemStats {
         val stat = StatFs(Environment.getExternalStorageDirectory().absolutePath)
@@ -48,7 +59,7 @@ object StorageScanner {
         )
     }
 
-    fun scanAll(minLargeBytes: Long = 20L * 1024L * 1024L): ScanResult {
+    fun scanAll(minLargeBytes: Long = 10L * 1024L * 1024L): ScanResult {
         val root = Environment.getExternalStorageDirectory()
         val emptyFolders = ArrayList<File>()
         val junkFiles = ArrayList<File>()
@@ -56,9 +67,23 @@ object StorageScanner {
         val largeFiles = ArrayList<File>()
         val sizeBuckets = HashMap<Long, MutableList<File>>()
 
+        val folderSizes = HashMap<String, Long>()
+        val folderCounts = HashMap<String, Int>()
+        val rootPath = root.absolutePath
+
+        fun topBucketFor(f: File): String {
+            val rel = f.absolutePath.removePrefix(rootPath).trimStart('/')
+            if (rel.isEmpty()) return "Root"
+            val parts = rel.split('/')
+            return if (parts[0] == "Android" && parts.size >= 3) {
+                "Android/${parts[1]}/${parts[2]}"
+            } else {
+                parts[0]
+            }
+        }
+
         fun walk(dir: File, depth: Int) {
             val name = dir.name
-            // Skip Android/data & Android/obb to avoid slow/restricted loops
             if (depth == 2 && dir.parentFile?.name == "Android" && (name == "data" || name == "obb")) {
                 return
             }
@@ -80,13 +105,13 @@ object StorageScanner {
                     val len = f.length()
                     val ext = f.extension.lowercase(Locale.US)
 
+                    val bucket = topBucketFor(f)
+                    folderSizes[bucket] = (folderSizes[bucket] ?: 0L) + len
+                    folderCounts[bucket] = (folderCounts[bucket] ?: 0) + 1
+
                     when {
-                        isThumbDir || JUNK_EXTS.contains(ext) || ext == "apk" -> {
-                            junkFiles.add(f)
-                        }
-                        isWaSentDir -> {
-                            waSentFiles.add(f)
-                        }
+                        isThumbDir || JUNK_EXTS.contains(ext) || ext == "apk" -> junkFiles.add(f)
+                        isWaSentDir -> waSentFiles.add(f)
                     }
 
                     if (len >= minLargeBytes) {
@@ -106,7 +131,15 @@ object StorageScanner {
         junkFiles.sortByDescending { it.length() }
         waSentFiles.sortByDescending { it.length() }
 
-        // Find exact duplicates by MD5 among same-size files
+        val folderUsages = folderSizes.entries.map { (k, bytes) ->
+            FolderUsage(
+                name = k,
+                path = "$rootPath/$k",
+                totalBytes = bytes,
+                fileCount = folderCounts[k] ?: 0
+            )
+        }.sortedByDescending { it.totalBytes }
+
         val duplicateGroups = ArrayList<List<File>>()
         for ((_, candidates) in sizeBuckets) {
             if (candidates.size < 2) continue
@@ -124,7 +157,7 @@ object StorageScanner {
         }
         duplicateGroups.sortByDescending { it[0].length() * (it.size - 1) }
 
-        return ScanResult(emptyFolders, junkFiles, waSentFiles, largeFiles, duplicateGroups)
+        return ScanResult(emptyFolders, junkFiles, waSentFiles, largeFiles, duplicateGroups, folderUsages)
     }
 
     private fun quickHash(file: File): String? {
@@ -139,7 +172,6 @@ object StorageScanner {
                         md.update(buf, 0, r)
                     }
                 } else {
-                    // Fast head + mid + tail fingerprint for large files
                     val r1 = inp.read(buf)
                     if (r1 > 0) md.update(buf, 0, r1)
                     inp.skip((size / 2) - r1.coerceAtLeast(0))

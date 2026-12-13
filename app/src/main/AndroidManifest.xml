@@ -23,6 +23,12 @@
             </intent-filter>
         </activity>
 
+        <provider
+            android:name=".LocalFileProvider"
+            android:authorities="com.joy.phonemaster.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
     </application>
 
 </manifest>

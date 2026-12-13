@@ -4,11 +4,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- White Shield -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M54,23 L78,33 L78,53 C78,68.5 67.6,81.4 54,86 C40.4,81.4 30,68.5 30,53 L30,33 Z" />
-    <!-- Blue Checkmark inside Shield -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#2563EB"
